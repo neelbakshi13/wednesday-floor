@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="The Floor">
+<title>The Wednesday Floor</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2317201D'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-style='italic' font-size='38' text-anchor='middle' fill='%23F4F6F3'%3EW%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
+<style>
+/* Layout: one reading column, like an order paper. Masthead, this week's brief
+   (two speakers side by side), the run of the evening with a timer, then the record. */
+:root {
+  --paper: #F4F6F3; --surface: #FFFFFF; --ink: #17201D; --muted: #5C6964; --line: #D5DCD7;
+  --neel: #1B5E57; --kaylee: #7A3C6C; --neel-wash: #E3EFEC; --kaylee-wash: #F3E6F0;
+  --display: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --body: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #111614; --surface: #19201D; --ink: #E8EDEA; --muted: #98A49F; --line: #2B3531;
+  --neel: #74C7BA; --kaylee: #DBA0CC; --neel-wash: #1A2E2B; --kaylee-wash: #2E1F2B; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #111614; --surface: #19201D; --ink: #E8EDEA; --muted: #98A49F; --line: #2B3531;
+  --neel: #74C7BA; --kaylee: #DBA0CC; --neel-wash: #1A2E2B; --kaylee-wash: #2E1F2B; color-scheme: dark }
+
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 2.5rem 4rem; }
+.page { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 3rem; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, .theme { font-family: var(--display); font-weight: 400; text-wrap: balance; }
+.label { font-size: .72rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.muted { color: var(--muted); }
+a { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--line); }
+a:hover { text-decoration-color: currentColor; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* masthead */
+.mast { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem;
+  padding-bottom: 1.25rem; border-bottom: 1px solid var(--ink); }
+.mast h1 { font-size: 1.6rem; line-height: 1.1; font-style: italic; }
+.mast .label { margin-top: .4rem; display: block; }
+.who { display: flex; align-items: center; gap: .5rem; font-size: .85rem; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--surface); }
+.seg button { border: 0; background: none; padding: .3rem .8rem; border-radius: 999px; font-size: .85rem; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+/* this week */
+.week { display: flex; flex-direction: column; gap: 1.5rem; }
+.theme { font-size: clamp(2.1rem, 7vw, 3.4rem); line-height: 1.05; letter-spacing: -.01em; margin-top: .5rem; }
+.status { font-size: 1.05rem; max-width: 60ch; }
+.briefs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem; }
+.brief { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 1.25rem;
+  display: flex; flex-direction: column; gap: .9rem; }
+.brief.mine { border-color: var(--who); }
+.brief[data-who="neel"] { --who: var(--neel); --wash: var(--neel-wash); }
+.brief[data-who="kaylee"] { --who: var(--kaylee); --wash: var(--kaylee-wash); }
+.brief-head { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.name { font-weight: 600; color: var(--who); }
+.chip { font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  background: var(--wash); color: var(--who); padding: .15rem .55rem; border-radius: 999px; white-space: nowrap; }
+.question { font-family: var(--display); font-size: 1.35rem; line-height: 1.25; text-wrap: balance; }
+.links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem .9rem; font-size: .9rem; }
+.shows { font-size: .9rem; color: var(--muted); max-width: 65ch; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }
+.btn { border: 1px solid var(--ink); background: var(--ink); color: var(--paper); border-radius: 999px; padding: .5rem 1.1rem; font-weight: 500; }
+.btn.ghost { background: none; color: var(--ink); border-color: var(--line); }
+.btn:disabled { opacity: .45; cursor: default; }
+
+/* session */
+section > h2 { font-size: 1.7rem; margin-bottom: .35rem; }
+section > .sub { color: var(--muted); max-width: 62ch; margin-bottom: 1.25rem; }
+.session { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+@media (max-width: 620px) { .session { grid-template-columns: minmax(0, 1fr); } .steps { border-right: 0 !important; border-bottom: 1px solid var(--line); } }
+.steps { list-style: none; margin: 0; padding: .5rem; border-right: 1px solid var(--line); }
+.steps button { width: 100%; text-align: left; border: 0; background: none; border-radius: 4px; padding: .5rem .65rem;
+  display: flex; justify-content: space-between; gap: .75rem; font-size: .92rem; }
+.steps button .t { color: var(--muted); font-variant-numeric: tabular-nums; }
+.steps button[aria-current="step"] { background: var(--paper); font-weight: 600; }
+.steps .dot { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; margin-right: .5rem; background: var(--who, var(--muted)); }
+.clock { padding: 1.5rem 1.25rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; text-align: center; }
+.clock .time { font-family: var(--display); font-size: clamp(4rem, 18vw, 6.5rem); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.clock.done .time { color: var(--muted); }
+.clock .now { font-weight: 600; }
+.clock .hint { font-size: .9rem; color: var(--muted); max-width: 34ch; min-height: 2.8em; }
+.len { font-size: .85rem; margin-bottom: 1rem; }
+
+/* record */
+form { display: flex; flex-direction: column; gap: .75rem; max-width: 620px; }
+.field { display: flex; flex-direction: column; gap: .25rem; }
+.field label { font-size: .8rem; color: var(--muted); }
+input[type="text"], textarea { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 4px; padding: .55rem .7rem; width: 100%; box-sizing: border-box; }
+textarea { resize: vertical; min-height: 4.2rem; }
+.archive { display: flex; flex-direction: column; margin-top: 2rem; }
+.entry { padding: 1.25rem 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: .75rem; }
+.entry h3 { font-family: var(--display); font-weight: 400; font-size: 1.3rem; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem 1.5rem; }
+.cols > div { min-width: 0; }
+.cols ol { margin: .3rem 0 0; padding-left: 1.2rem; font-size: .95rem; }
+.cols .note { font-size: .88rem; color: var(--muted); margin-top: .35rem; }
+.cols [data-who="neel"] .name { color: var(--neel); } .cols [data-who="kaylee"] .name { color: var(--kaylee); }
+footer { font-size: .85rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 1.25rem; max-width: 65ch; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="mast">
+    <div>
+      <h1>The Wednesday Floor</h1>
+      <span class="label" id="weekline">Week 1</span>
+    </div>
+    <div class="who">
+      <span class="muted">Reading as</span>
+      <span class="seg" role="group" aria-label="Who is reading">
+        <button type="button" id="who-neel" aria-pressed="false">Neel</button>
+        <button type="button" id="who-kaylee" aria-pressed="false">Kaylee</button>
+      </span>
+    </div>
+  </header>
+
+  <section class="week" aria-labelledby="theme">
+    <div>
+      <span class="label" id="category">This week</span>
+      <h2 class="theme" id="theme"></h2>
+    </div>
+    <p class="status" id="status"></p>
+    <div class="briefs" id="briefs"></div>
+    <p class="shows" id="shows"></p>
+    <div class="row">
+      <button type="button" class="btn ghost" id="redraw" hidden>Draw a different theme</button>
+      <span class="muted" id="redraw-msg" style="font-size:.88rem"></span>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-session">
+    <h2 id="h-session">Wednesday's order</h2>
+    <p class="sub">No notes, apart from one card with three keywords. Say your answer in a sentence, give two or three points, then say the answer again.</p>
+    <div class="row len">
+      <span class="muted">Talk length</span>
+      <span class="seg" role="group" aria-label="Talk length">
+        <button type="button" id="len-2" aria-pressed="true">2 min</button>
+        <button type="button" id="len-3" aria-pressed="false">3 min</button>
+      </span>
+      <button type="button" class="btn ghost" id="swap" style="padding:.3rem .9rem">Swap who goes first</button>
+      <span class="muted" id="swap-msg" role="status"></span>
+    </div>
+    <div class="session">
+      <ol class="steps" id="steps"></ol>
+      <div class="clock" id="clock">
+        <span class="label" id="clock-who"></span>
+        <span class="now" id="clock-now"></span>
+        <span class="time" id="clock-time" aria-live="off">2:00</span>
+        <span class="hint" id="clock-hint"></span>
+        <div class="row" style="justify-content:center">
+          <button type="button" class="btn" id="go">Start</button>
+          <button type="button" class="btn ghost" id="next">Next</button>
+          <button type="button" class="btn ghost" id="reset">Restart step</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-record">
+    <h2 id="h-record">The record</h2>
+    <p class="sub" id="record-sub">After the session, write down the points you made and the one thing you want to tighten next time.</p>
+    <form id="form" hidden>
+      <div class="field"><label for="p1">First point</label><input type="text" id="p1" maxlength="200" autocomplete="off"></div>
+      <div class="field"><label for="p2">Second point</label><input type="text" id="p2" maxlength="200" autocomplete="off"></div>
+      <div class="field"><label for="p3">Third point, if you had one</label><input type="text" id="p3" maxlength="200" autocomplete="off"></div>
+      <div class="field"><label for="note">One thing to tighten next time</label><textarea id="note" maxlength="400"></textarea></div>
+      <div class="row">
+        <button type="submit" class="btn" id="save">Save my record</button>
+        <span class="muted" id="save-msg" role="status" style="font-size:.88rem"></span>
+      </div>
+    </form>
+    <div class="archive" id="archive"></div>
+  </section>
+
+  <footer>
+    A new theme appears every Monday. Every fifth week is a debate, with sides drawn at random.
+    Research links open a search on YouTube, Spotify or Apple Podcasts, so you choose the episode yourselves.
+  </footer>
+</div>
+
+<script src="config.js"></script>
+<script>
+(function () {
+  "use strict";
+  var PEOPLE = { neel: "Neel", kaylee: "Kaylee" };
+
+  var SHOWS = {
+    "Philosophy": ["Philosophize This!", "In Our Time", "Philosophy Bites"],
+    "Hindu philosophy": ["Swami Sarvapriyananda's talks (Vedanta Society of New York)", "History of Philosophy in India", "In Our Time"],
+    "Economics": ["EconTalk", "Planet Money", "Marginal Revolution University"],
+    "Political science": ["Past Present Future", "The Ezra Klein Show", "In Our Time"],
+    "History": ["The Rest Is History", "In Our Time", "Hardcore History"],
+    "Technology": ["Acquired", "Computerphile", "Hard Fork"],
+    "Psychology": ["Hidden Brain", "Freakonomics Radio", "In Our Time"],
+    "Science": ["Radiolab", "Kurzgesagt", "Veritasium"],
+    "Debate": ["Intelligence Squared", "Open to Debate", "The Munk Debates"]
+  };
+
+  // [theme, question A, search A, question B, search B]
+  var BANK = {
+    "Philosophy": [
+      ["Free will", "Do we have free will if every event has a cause?", "free will determinism compatibilism explained", "Should we hold people responsible if free will is an illusion?", "moral responsibility without free will"],
+      ["The good life", "What did the Stoics think makes a good life?", "stoicism good life explained Epictetus Marcus Aurelius", "What did Epicurus think makes a good life?", "Epicurus philosophy of happiness explained"],
+      ["Personal identity", "What makes you the same person you were ten years ago?", "personal identity Locke memory theory explained", "Would a perfect copy of you be you?", "Derek Parfit teletransporter personal identity"],
+      ["Right and wrong", "What is the strongest case for utilitarianism?", "utilitarianism explained Mill Singer", "What is the strongest case for Kant's ethics of duty?", "Kant categorical imperative explained"]
+    ],
+    "Hindu philosophy": [
+      ["The self and the absolute", "What does Advaita Vedanta mean by saying Atman is Brahman?", "Advaita Vedanta Atman Brahman explained", "How does Dvaita Vedanta answer Advaita?", "Dvaita Vedanta Madhva dualism explained"],
+      ["Paths in the Gita", "What is karma yoga, and why does the Gita prize action without attachment?", "karma yoga Bhagavad Gita explained", "What is jnana yoga, and how can knowledge liberate?", "jnana yoga Bhagavad Gita explained"],
+      ["Karma and dharma", "How is the doctrine of karma supposed to work?", "karma doctrine Hindu philosophy explained", "What is dharma, and how does a person know their own?", "dharma svadharma meaning explained"],
+      ["Two classical schools", "How does Samkhya explain the world through purusha and prakriti?", "Samkhya philosophy purusha prakriti explained", "How does Nyaya say we can know anything at all?", "Nyaya philosophy pramanas epistemology explained"],
+      ["Is there a self?", "Why did the Buddha deny a permanent self?", "anatta no-self Buddhism explained", "How do the Upanishads argue that there is one?", "Upanishads Atman self explained"]
+    ],
+    "Economics": [
+      ["Inflation", "What causes inflation?", "what causes inflation explained", "How do central banks bring inflation down, and at what cost?", "how central banks fight inflation interest rates explained"],
+      ["Trade", "Why do economists say free trade makes countries richer?", "comparative advantage free trade explained", "Who loses from free trade, and what do tariffs really do?", "tariffs China shock who loses from trade"],
+      ["Rich and poor countries", "Why are some countries rich and others poor?", "why nations fail institutions Acemoglu explained", "How did East Asia's economies grow so fast?", "East Asian miracle growth explained South Korea Taiwan"],
+      ["Money and banks", "What is money, and where does it come from?", "how banks create money explained", "What caused the 2008 financial crisis?", "2008 financial crisis causes explained"]
+    ],
+    "Political science": [
+      ["Democracy's fortunes", "Why do democracies fail?", "how democracies die democratic backsliding", "What makes democracies last?", "why democracies survive consolidation institutions"],
+      ["Why obey the state?", "What was Hobbes's answer?", "Hobbes Leviathan social contract explained", "What were Locke's and Rousseau's answers?", "Locke Rousseau social contract explained"],
+      ["Counting votes", "How does first-past-the-post shape a country's politics?", "first past the post effects Duverger's law", "How does proportional representation shape it?", "proportional representation explained pros cons"],
+      ["Nation and people", "Where did nationalism come from?", "origins of nationalism imagined communities explained", "Why has populism surged since 2008?", "rise of populism causes explained"]
+    ],
+    "History": [
+      ["Rome", "Why did the Roman Republic fall?", "fall of the Roman Republic causes", "Why did the Western Roman Empire fall?", "fall of the Western Roman Empire causes"],
+      ["The Industrial Revolution", "Why did it start in Britain?", "why industrial revolution started in Britain", "Why did it not start in India or China?", "great divergence India China Europe"],
+      ["Empire and Partition", "How did the East India Company come to rule India?", "East India Company conquest of India history", "Why was India partitioned in 1947?", "partition of India 1947 causes"],
+      ["The First World War", "What caused the First World War?", "causes of World War One explained", "How did the peace of 1919 set up the next war?", "Treaty of Versailles consequences"]
+    ],
+    "Technology": [
+      ["Artificial intelligence", "How do large language models work?", "how large language models work explained", "What are the real risks of advanced AI?", "AI risk alignment explained"],
+      ["The internet", "How does the internet move data from one computer to another?", "how the internet works packets TCP IP explained", "How does encryption keep that data private?", "public key encryption explained"],
+      ["Chips", "How is a modern chip made?", "how semiconductors are made lithography explained", "Why does the world depend on one company in Taiwan?", "TSMC chip war explained"],
+      ["Power", "How does nuclear power work, and how safe is it?", "nuclear power how it works safety", "What will it take for solar and batteries to run a grid?", "solar batteries grid intermittency explained"]
+    ],
+    "Psychology": [
+      ["How we decide", "What are Kahneman's two systems of thinking?", "Kahneman thinking fast and slow explained", "Do nudges change behaviour?", "nudge theory does it work evidence"],
+      ["Habit and will", "How do habits form?", "how habits form neuroscience", "What does the evidence say about willpower?", "willpower ego depletion replication"],
+      ["Happiness", "What did the 85-year Harvard study find about a good life?", "Harvard study of adult development happiness", "Does money buy happiness?", "does money buy happiness research"],
+      ["Memory and learning", "Why is memory so unreliable?", "why memory is unreliable false memories", "How do people learn best?", "science of learning retrieval practice spaced repetition"]
+    ],
+    "Science": [
+      ["Evolution", "How does natural selection build complex things?", "natural selection complexity evolution explained", "How did humans evolve?", "human evolution explained"],
+      ["The universe", "What is the evidence for the Big Bang?", "evidence for the big bang explained", "What are dark matter and dark energy?", "dark matter dark energy explained"],
+      ["Climate", "How does the greenhouse effect work?", "greenhouse effect climate science explained", "What are the most credible paths to net zero?", "paths to net zero decarbonisation explained"],
+      ["Genes", "How does DNA build a body?", "how DNA builds a body gene expression explained", "What can gene editing do, and where should it stop?", "CRISPR gene editing ethics explained"]
+    ]
+  };
+
+  // [motion, search for, search against]
+  var MOTIONS = [
+    ["This house would introduce a universal basic income", "universal basic income case for", "universal basic income case against"],
+    ["This house believes social media has done more harm than good", "social media harms evidence", "social media benefits moral panic"],
+    ["This house would make voting compulsory", "compulsory voting arguments for", "compulsory voting arguments against"],
+    ["This house would tax large inheritances heavily", "case for inheritance tax", "case against inheritance tax"],
+    ["This house believes the ends can justify the means", "consequentialism defence ends justify means", "deontology objections ends justify means"],
+    ["This house believes AI will leave most people better off", "AI optimism economic benefits", "AI pessimism jobs inequality risks"],
+    ["This house believes great individuals drive history more than great forces", "great man theory of history defence", "structural forces history against great man theory"],
+    ["This house would put growth second to the environment", "degrowth argument explained", "green growth argument against degrowth"]
+  ];
+
+  // Interleave categories so the same one never runs two weeks in a row.
+  var ORDER = (function () {
+    var cats = Object.keys(BANK), out = [], i, c, max = 0;
+    cats.forEach(function (k) { max = Math.max(max, BANK[k].length); });
+    for (i = 0; i < max; i++) for (c = 0; c < cats.length; c++) {
+      var k = cats[(c + i * 3) % cats.length], t = BANK[k][i];
+      if (t) out.push({ id: k + ":" + i, cat: k, title: t[0], a: { q: t[1], s: t[2] }, b: { q: t[3], s: t[4] } });
+    }
+    return out;
+  })();
+  function themeById(id) { for (var i = 0; i < ORDER.length; i++) if (ORDER[i].id === id) return ORDER[i]; return null; }
+
+  // ---- the week ----
+  var EPOCH = new Date(2026, 10, 30); // Monday 30 Nov 2026, week 1
+  var DAY = 86400000;
+  function mondayOf(d) { var m = new Date(d.getFullYear(), d.getMonth(), d.getDate()); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return m; }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function idOf(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  var fmt = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
+
+  var today = new Date(), monday = mondayOf(today);
+  var weekIndex = Math.max(0, Math.round((monday - EPOCH) / (7 * DAY)));
+  var weekId = idOf(monday);
+  var isDebate = weekIndex % 5 === 4;
+  var flip = hash(weekId) % 2 === 0;          // who gets which question or side
+  var defaultFirst = weekIndex % 2 === 0 ? "neel" : "kaylee"; // alternates weekly unless swapped
+  var localFirst = null, first = defaultFirst, second = first === "neel" ? "kaylee" : "neel";
+
+  var weeks = {};      // weekId -> stored doc
+  var db = null, canWrite = true, shared = false;
+  var me = null;
+  try { me = localStorage.getItem("floor.me"); } catch (e) {}
+  if (!PEOPLE[me]) me = null;
+
+  function currentPlan() {
+    var doc = weeks[weekId];
+    if (isDebate) {
+      var m = MOTIONS[Math.floor(weekIndex / 5) % MOTIONS.length];
+      var forWho = flip ? "neel" : "kaylee";
+      var plan = { kind: "debate", cat: "Debate", title: m[0], id: "motion:" + m[0] };
+      plan[forWho] = { q: "For the motion", s: m[1], role: "For" };
+      plan[forWho === "neel" ? "kaylee" : "neel"] = { q: "Against the motion", s: m[2], role: "Against" };
+      return plan;
+    }
+    var t = doc && doc.themeId && themeById(doc.themeId);
+    if (!t) {
+      var used = {};
+      Object.keys(weeks).forEach(function (k) { if (k < weekId && weeks[k].themeId) used[weeks[k].themeId] = 1; });
+      var start = weekIndex - Math.floor((weekIndex + 1) / 5);
+      for (var i = 0; i < ORDER.length; i++) { t = ORDER[(start + i) % ORDER.length]; if (!used[t.id]) break; }
+    }
+    return { kind: "talks", cat: t.cat, title: t.title, id: t.id, neel: flip ? t.a : t.b, kaylee: flip ? t.b : t.a };
+  }
+
+  // ---- small DOM helper: text only, never markup ----
+  function el(tag, attrs, kids) {
+    var n = document.createElement(tag), k;
+    for (k in (attrs || {})) { if (k === "text") n.textContent = attrs[k]; else n.setAttribute(k, attrs[k]); }
+    (kids || []).forEach(function (c) { if (c) n.appendChild(c); });
+    return n;
+  }
+  function $(id) { return document.getElementById(id); }
+  function searchLinks(s) {
+    var q = encodeURIComponent(s);
+    return [["YouTube", "https://www.youtube.com/results?search_query=" + q],
+            ["Spotify", "https://open.spotify.com/search/" + q],
+            ["Apple Podcasts", "https://podcasts.apple.com/us/search?term=" + q]];
+  }
+
+  var plan = null;
+  function renderWeek() {
+    plan = currentPlan();
+    var stored = weeks[weekId];
+    first = stored && PEOPLE[stored.first] ? stored.first : (localFirst || defaultFirst);
+    second = first === "neel" ? "kaylee" : "neel";
+    var sunday = new Date(monday.getTime()); sunday.setDate(sunday.getDate() + 6);
+    $("weekline").textContent = "Week " + (weekIndex + 1) + " · " + fmt.format(monday) + " to " + fmt.format(sunday);
+    $("category").textContent = plan.kind === "debate" ? "Debate week · the motion" : plan.cat;
+    $("theme").textContent = plan.title;
+    var dow = (today.getDay() + 6) % 7, s;
+    if (dow < 2) s = "Research today" + (dow === 0 ? " and tomorrow" : "") + ". You take the floor on Wednesday.";
+    else if (dow === 2) s = "Today is the day. Run the order below when you are both ready.";
+    else s = "The session was set for Wednesday. If you have not held it yet, there is time before a new theme arrives on Monday.";
+    $("status").textContent = s;
+
+    var box = $("briefs"); box.textContent = "";
+    [first, second].forEach(function (who, i) {
+      var p = plan[who];
+      var links = el("ul", { "class": "links" }, searchLinks(p.s).map(function (l) {
+        return el("li", {}, [el("a", { href: l[1], target: "_blank", rel: "noopener", text: l[0] })]);
+      }));
+      box.appendChild(el("article", { "class": "brief" + (me === who ? " mine" : ""), "data-who": who }, [
+        el("div", { "class": "brief-head" }, [
+          el("span", { "class": "name", text: PEOPLE[who] + (me === who ? " (you)" : "") }),
+          el("span", { "class": "chip", text: i === 0 ? "Speaks first" : "Speaks second" })
+        ]),
+        el("p", { "class": "question", text: p.q }),
+        el("div", {}, [el("span", { "class": "label", text: "Research · search for this on" }), links])
+      ]));
+    });
+    $("shows").textContent = "Shows worth looking for this week: " + (SHOWS[plan.cat] || []).join(", ") + ".";
+    $("redraw").hidden = !(db && shared && canWrite && plan.kind === "talks");
+    buildSteps();
+  }
+
+  // ---- identity ----
+  function setMe(who) {
+    me = who; try { localStorage.setItem("floor.me", who); } catch (e) {}
+    $("who-neel").setAttribute("aria-pressed", String(who === "neel"));
+    $("who-kaylee").setAttribute("aria-pressed", String(who === "kaylee"));
+    formFilled = false; renderWeek(); renderRecord();
+  }
+  $("who-neel").addEventListener("click", function () { setMe("neel"); });
+  $("who-kaylee").addEventListener("click", function () { setMe("kaylee"); });
+
+  // ---- timer ----
+  var talkLen = 120, steps = [], cur = 0, remaining = 0, endAt = 0, tick = null, audio = null;
+  try { if (localStorage.getItem("floor.len") === "180") talkLen = 180; } catch (e) {}
+  var stepsKey = "";
+  function buildSteps() {
+    var key = plan.id + "|" + talkLen + "|" + first;
+    if (key === stepsKey) { paint(); return; }
+    stepsKey = key;
+    var A = first, B = second, a = PEOPLE[A], b = PEOPLE[B];
+    if (plan.kind === "debate") {
+      steps = [
+        [A, a + " opens, " + plan[A].role.toLowerCase(), talkLen, "State your position, give two or three reasons, restate it."],
+        [B, b + " opens, " + plan[B].role.toLowerCase(), talkLen, "State your position, give two or three reasons, restate it."],
+        [B, b + " questions " + a, 180, "Questions only. Keep each answer under 45 seconds."],
+        [A, a + " questions " + b, 180, "Questions only. Keep each answer under 45 seconds."],
+        [A, a + " rebuts", 60, "Answer the strongest thing you heard."],
+        [B, b + " rebuts", 60, "Answer the strongest thing you heard."],
+        [null, "Each states the other's best point", 60, "Thirty seconds each, until the other agrees you have it right."]
+      ];
+    } else {
+      steps = [];
+      [[A, a, b], [B, b, a]].forEach(function (x) {
+        steps.push([x[0], x[1] + " speaks", talkLen, "One-sentence answer, two or three points, the answer again."]);
+        steps.push([x[0], x[2] + " asks questions", 240, "Ask to understand. Keep each answer under 45 seconds."]);
+        steps.push([x[0], x[2] + " plays it back", 30, "“Your main points were…” If they are hard to name, the talk needs tightening."]);
+        steps.push([x[0], "One note each way", 60, "One thing that landed and one thing to tighten."]);
+      });
+    }
+    var ol = $("steps"); ol.textContent = "";
+    steps.forEach(function (s, i) {
+      var b2 = el("button", { type: "button" }, [
+        el("span", {}, [el("span", { "class": "dot", style: s[0] ? "--who: var(--" + s[0] + ")" : "" }), document.createTextNode(s[1])]),
+        el("span", { "class": "t", text: clock(s[2]) })
+      ]);
+      b2.addEventListener("click", function () { goTo(i); });
+      ol.appendChild(el("li", {}, [b2]));
+    });
+    if (cur >= steps.length) cur = 0;
+    if (!tick) { remaining = steps[cur][2]; }
+    paint();
+  }
+  function clock(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + pad(s % 60); }
+  function paint() {
+    var s = steps[cur];
+    $("clock-who").textContent = "Step " + (cur + 1) + " of " + steps.length;
+    $("clock-now").textContent = s[1];
+    $("clock-hint").textContent = remaining <= 0 ? "Time. Move on when you are ready." : s[3];
+    $("clock-time").textContent = clock(remaining);
+    $("clock").classList.toggle("done", remaining <= 0);
+    $("go").textContent = tick ? "Pause" : (remaining < s[2] && remaining > 0 ? "Resume" : "Start");
+    $("go").disabled = remaining <= 0;
+    $("next").disabled = cur >= steps.length - 1;
+    Array.prototype.forEach.call($("steps").querySelectorAll("button"), function (b, i) {
+      if (i === cur) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+    });
+  }
+  function stop() { if (tick) { clearInterval(tick); tick = null; } }
+  function goTo(i) { stop(); cur = i; remaining = steps[i][2]; paint(); }
+  function chime() {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      [0, 0.35].forEach(function (d) {
+        var o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + d;
+        o.type = "sine"; o.frequency.value = 660; o.connect(g); g.connect(audio.destination);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+        o.start(t); o.stop(t + 0.32);
+      });
+    } catch (e) {}
+  }
+  $("go").addEventListener("click", function () {
+    if (tick) { remaining = (endAt - Date.now()) / 1000; stop(); paint(); return; }
+    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {}
+    try { if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(function () {}); } catch (e) {}
+    endAt = Date.now() + remaining * 1000;
+    tick = setInterval(function () {
+      remaining = (endAt - Date.now()) / 1000;
+      if (remaining <= 0) { remaining = 0; stop(); chime(); }
+      paint();
+    }, 200);
+    paint();
+  });
+  $("next").addEventListener("click", function () { if (cur < steps.length - 1) goTo(cur + 1); });
+  $("reset").addEventListener("click", function () { goTo(cur); });
+  function setLen(n) {
+    talkLen = n; try { localStorage.setItem("floor.len", String(n)); } catch (e) {}
+    $("len-2").setAttribute("aria-pressed", String(n === 120)); $("len-3").setAttribute("aria-pressed", String(n === 180));
+    stop(); buildSteps(); goTo(cur);
+  }
+  $("len-2").addEventListener("click", function () { setLen(120); });
+  $("len-3").addEventListener("click", function () { setLen(180); });
+  $("len-2").setAttribute("aria-pressed", String(talkLen === 120)); $("len-3").setAttribute("aria-pressed", String(talkLen === 180));
+
+  // ---- the record (shared store) ----
+  var formFilled = false, loaded = false, loadNote = "Loading the record…";
+  function baseDoc() {
+    var d = { weekId: weekId, week: weekIndex + 1, kind: plan.kind, category: plan.cat, title: plan.title,
+              neelTopic: plan.neel.q, kayleeTopic: plan.kaylee.q };
+    if (plan.kind === "talks") d.themeId = plan.id;
+    return d;
+  }
+  function renderRecord() {
+    var form = $("form"), sub = $("record-sub");
+    var usable = db && canWrite;
+    form.hidden = !(usable && me);
+    if (!db) sub.textContent = loadNote === "" ? "The record is not available right now. The weekly theme and timer work without it." : loadNote;
+    else if (!canWrite) sub.textContent = "The record can be read but not changed right now.";
+    else if (!me) sub.textContent = "Choose who is reading at the top of the page to write down your points.";
+    else sub.textContent = "After the session, write down the points you made and the one thing you want to tighten next time." + (shared ? "" : " For now, notes are saved on this device only.");
+    if (usable && me && loaded && !formFilled) {
+      var mine = (weeks[weekId] || {})[me] || {}, pts = mine.points || [];
+      $("p1").value = pts[0] || ""; $("p2").value = pts[1] || ""; $("p3").value = pts[2] || ""; $("note").value = mine.note || "";
+      formFilled = true;
+    }
+    var box = $("archive"); box.textContent = "";
+    Object.keys(weeks).sort().reverse().forEach(function (k) {
+      var w = weeks[k]; if (!w.neel && !w.kaylee) return;
+      var cols = el("div", { "class": "cols" });
+      ["neel", "kaylee"].forEach(function (who) {
+        var e = w[who]; if (!e) return;
+        var pts = (Array.isArray(e.points) ? e.points : []).filter(Boolean);
+        cols.appendChild(el("div", { "data-who": who }, [
+          el("span", { "class": "name", text: PEOPLE[who] }),
+          el("div", { "class": "muted", style: "font-size:.88rem", text: String(w[who + "Topic"] || "") }),
+          el("ol", {}, pts.map(function (p) { return el("li", { text: String(p) }); })),
+          e.note ? el("p", { "class": "note", text: "To tighten: " + String(e.note) }) : null
+        ]));
+      });
+      box.appendChild(el("article", { "class": "entry" }, [
+        el("div", {}, [
+          el("span", { "class": "label", text: "Week " + String(w.week || "") + " · " + String(w.category || "") }),
+          el("h3", { text: String(w.title || "") })
+        ]), cols
+      ]));
+    });
+    if (db && loaded && !box.firstChild) box.appendChild(el("p", { "class": "muted", text: "Nothing recorded yet. Your first session's points will appear here." }));
+  }
+  function refused(e) { if (e && (e.code === "invalid_argument" || e.code === "permission-denied")) { canWrite = false; renderWeek(); renderRecord(); return true; } return false; }
+
+  // Merge into this week's document, creating it if needed, so nothing already saved is lost.
+  function writeWeek(patch) {
+    var ref = db.doc("weeks/" + weekId);
+    return ref.get().then(function (snap) {
+      if (snap.exists) return ref.update(patch);
+      var d = baseDoc(), k; for (k in patch) d[k] = patch[k];
+      return ref.set(d);
+    });
+  }
+
+  $("swap").addEventListener("click", function () {
+    var next = second, btn = $("swap"), msg = $("swap-msg");
+    localFirst = next; stop(); cur = 0;
+    if (!(db && canWrite)) { renderWeek(); goTo(0); msg.textContent = PEOPLE[next] + " goes first on this device."; return; }
+    var both = shared ? ", for both of you." : " on this device.";
+    btn.disabled = true; msg.textContent = "";
+    writeWeek({ first: next }).then(function () { msg.textContent = PEOPLE[next] + " goes first" + both; })
+      .catch(function (e) { refused(e); renderWeek(); msg.textContent = PEOPLE[next] + " goes first on this device."; })
+      .then(function () { btn.disabled = false; goTo(0); });
+  });
+
+  $("form").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    if (!db || !me) return;
+    var entry = { points: [$("p1").value.trim(), $("p2").value.trim(), $("p3").value.trim()].filter(Boolean), note: $("note").value.trim() };
+    var msg = $("save-msg"), btn = $("save"), ref = db.doc("weeks/" + weekId);
+    btn.disabled = true; msg.textContent = "Saving…";
+    var patch = {}; patch[me] = entry;
+    writeWeek(patch).then(function () { msg.textContent = "Saved."; })
+      .catch(function (e) { msg.textContent = refused(e) ? "" : "Could not save. Try again in a moment."; })
+      .then(function () { btn.disabled = false; });
+  });
+
+  $("redraw").addEventListener("click", function () {
+    if (!db || plan.kind !== "talks") return;
+    var used = {}; Object.keys(weeks).forEach(function (k) { if (weeks[k].themeId) used[weeks[k].themeId] = 1; });
+    used[plan.id] = 1;
+    var pool = ORDER.filter(function (t) { return !used[t.id]; });
+    if (!pool.length) pool = ORDER.filter(function (t) { return t.id !== plan.id; });
+    var t = pool[Math.floor(Math.random() * pool.length)];
+    var ref = db.doc("weeks/" + weekId), btn = $("redraw"), msg = $("redraw-msg");
+    var d = { weekId: weekId, week: weekIndex + 1, kind: "talks", category: t.cat, title: t.title, themeId: t.id,
+              neelTopic: (flip ? t.a : t.b).q, kayleeTopic: (flip ? t.b : t.a).q };
+    btn.disabled = true; msg.textContent = "";
+    writeWeek(d).then(function () { msg.textContent = "New theme drawn for both of you."; })
+      .catch(function (e) { msg.textContent = refused(e) ? "" : "Could not draw a new theme. Try again in a moment."; })
+      .then(function () { btn.disabled = false; });
+  });
+
+  // ---- boot ----
+  if (me) { $("who-" + me).setAttribute("aria-pressed", "true"); }
+  renderWeek(); renderRecord();
+
+  // A stand-in store with the same few calls as Firestore, kept in this browser.
+  function localStore() {
+    var KEY = "floor.weeks", subs = [];
+    function read() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+    function write(all) { try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) {} emit(); }
+    function snap() { var all = read(); return { metadata: { fromCache: false }, docs: Object.keys(all).map(function (id) { return { id: id, data: function () { return all[id]; } }; }) }; }
+    function emit() { subs.forEach(function (f) { f(snap()); }); }
+    return {
+      doc: function (path) {
+        var id = path.split("/")[1];
+        return {
+          get: function () { var v = read()[id]; return Promise.resolve({ exists: !!v, data: function () { return v; } }); },
+          set: function (d) { var all = read(); all[id] = d; write(all); return Promise.resolve(); },
+          update: function (d) { var all = read(), k; all[id] = all[id] || {}; for (k in d) all[id][k] = d[k]; write(all); return Promise.resolve(); }
+        };
+      },
+      collection: function () { return { onSnapshot: function (f) { subs.push(f); setTimeout(function () { f(snap()); }, 0); } }; }
+    };
+  }
+  function loadScript(src) {
+    return new Promise(function (ok, fail) { var s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
+  }
+  var cfg = window.FLOOR_CONFIG, FB = "https://www.gstatic.com/firebasejs/10.12.2/";
+  var use = cfg && cfg.projectId
+    ? loadScript(FB + "firebase-app-compat.js").then(function () { return loadScript(FB + "firebase-firestore-compat.js"); })
+        .then(function () { firebase.initializeApp(cfg); shared = true; return firebase.firestore(); })
+        .catch(function () { shared = false; return localStore(); })
+    : Promise.resolve(localStore());
+  use.then(function (store) {
+    if (!store) { loadNote = ""; renderRecord(); return; }
+    db = store;
+    var timer = setTimeout(function () { if (!loaded) { $("record-sub").textContent = "The record cannot be reached yet. It will appear when the connection returns."; } }, 10000);
+    db.collection("weeks").onSnapshot(function (snap) {
+      var next = {};
+      snap.docs.forEach(function (d) { var v = d.data(); if (v) next[d.id] = v; });
+      weeks = next;
+      if (!snap.metadata.fromCache) { clearTimeout(timer); }
+      loaded = true;
+      renderWeek(); renderRecord();
+    }, function () { clearTimeout(timer); db = null; loadNote = ""; renderWeek(); renderRecord(); });
+    renderWeek(); renderRecord();
+  }, function () { loadNote = ""; renderRecord(); });
+})();
+</script>
+</body>
+</html>
